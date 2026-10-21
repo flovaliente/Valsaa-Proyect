@@ -27,8 +27,28 @@ dotenv.config();
 const app = express();
 
 //MongoDB connect
+// Si la conexión falla (cluster pausado, sin internet, certificados) el server no se cae:
+// avisa el motivo y reintenta. Antes el error tiraba abajo todo el proceso.
 const URI = process.env.URI;
-mongoose.connect(URI);
+const RETRY_DELAY_MS = 10000;
+
+const connectToDatabase = async () => {
+  try {
+    await mongoose.connect(URI);
+    console.log('✅ Conectado a MongoDB');
+  } catch (error) {
+    const reason = [...(error.reason?.servers?.values() ?? [])].map(server => server.error?.cause?.code ?? server.error?.message).find(Boolean) ?? error.message;
+    console.error(`❌ No se pudo conectar a MongoDB (${reason}). Reintentando en ${RETRY_DELAY_MS / 1000} segundos...`);
+    setTimeout(connectToDatabase, RETRY_DELAY_MS);
+  }
+};
+connectToDatabase();
+
+let wasConnected = false;
+mongoose.connection.on('connected', () => { wasConnected = true; });
+mongoose.connection.on('disconnected', () => {
+  if (wasConnected) console.warn('⚠️ Se perdió la conexión con MongoDB, reintentando...');
+});
 
 //Middlewares
 app.use(express.json());//
@@ -37,23 +57,38 @@ app.use(express.urlencoded({ extended: true }));//
 app.use("/js", express.static(__dirname + "/path/to/js"));
 app.use(cookieParser());
 
+// Sin base de datos, la API responde enseguida con 503 en vez de dejar el pedido colgado
+app.use('/api', (req, res, next) => {
+  if (mongoose.connection.readyState !== 1) {
+    return res.status(503).send({ status: 'error', message: 'Database unavailable.' });
+  }
+  next();
+});
+
 //Use express-session before passport
-app.use(
-  session({
-    store: mongoStore.create({
-      mongoUrl: URI,
-      ttl: 20,
-    }),
-    secret: "secretPhrase",
-    resave: true,
-    saveUninitialized: true,
-  })
-);
+const sessionMiddleware = session({
+  // Usa la misma conexión de mongoose (antes abría otra, que también podía tirar abajo el server)
+  store: mongoStore.create({
+    clientPromise: new Promise(resolve => mongoose.connection.once('connected', () => resolve(mongoose.connection.getClient()))),
+    ttl: 20,
+  }),
+  secret: "secretPhrase",
+  resave: true,
+  saveUninitialized: true,
+});
+
+// La API se autentica con JWT y no necesita sesión. La sesión (guardada en MongoDB) solo la usan
+// las vistas de Handlebars y el login con GitHub. Antes cada pedido a la API la leía y la guardaba
+// en la base: si la conexión fallaba en ese momento, el pedido terminaba en un error 500.
+const usesSession = (req) => !req.path.startsWith('/api/') || req.path.startsWith('/api/users/github');
+const onlyWithSession = (middleware) => (req, res, next) => usesSession(req) ? middleware(req, res, next) : next();
+
+app.use(onlyWithSession(sessionMiddleware));
 
 //Passport
 initializatePassport();
 app.use(passport.initialize());
-app.use(passport.session());
+app.use(onlyWithSession(passport.session()));
 
 //Logger
 app.use(addLogger);
