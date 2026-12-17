@@ -9,10 +9,10 @@ import ItemDetail from '../itemDetail/ItemDetail.jsx';
 const ItemDetailContainer = () => {
     const { id } = useParams();
     const [ product, setProduct ] = useState(null);
-    const [ error, setError ] = useState(false);
+    const [ error, setError ] = useState(null);
 
     useEffect(() =>{
-        setError(false);
+        setError(null);
         setProduct(null);
         getProductById(id)
             .then((data) => {
@@ -21,12 +21,14 @@ const ItemDetailContainer = () => {
             })
             .catch((e) => {
                 console.error("Error al traer el producto", e);
-                setError(true);
+                setError(e);
             });
     }, [id])
 
     if (error) {
-        return <div className="status-message">No encontramos este producto.</div>
+        // 404/400: el producto no existe; cualquier otro error es que el server no respondió
+        const notFound = error.status === 404 || error.status === 400;
+        return <div className="status-message">{notFound ? "No encontramos este producto." : "No pudimos cargar el producto. Probá de nuevo en un rato."}</div>
     }
 
     if (!product) {

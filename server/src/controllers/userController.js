@@ -62,7 +62,8 @@ const failRegister = (req, res) =>{
 const login = async (req, res) =>{
     const { email, password } = req.body; 
     try {
-        req.session.failLogin = false;
+        // Las rutas /api no tienen sesión (ver app.js): este aviso era solo para las vistas de Handlebars
+        if (req.session) req.session.failLogin = false;
         const accessToken = await userService.loginUser(email, password);
         const user = await userService.findUserByEmail(email);
         await userService.updateLastConnection(email);
@@ -82,7 +83,7 @@ const login = async (req, res) =>{
          if (wantsJson(req)) {
              return res.status(401).send({ status: 'error', message: 'Invalid email or password.' });
          }
-         req.session.failLogin = true;
+         if (req.session) req.session.failLogin = true;
          return res.redirect("/login");
      }
      
@@ -101,13 +102,14 @@ const logout = async (req, res) =>{
         console.log(email);
         await userService.updateLastConnection(email);
 
-        req.session.destroy( error =>{
+        const finish = () =>{
             res.clearCookie("accessToken");
             if (wantsJson(req)) {
                 return res.status(200).send({ status: 'success' });
             }
             res.redirect("/login");
-        });
+        };
+        if (req.session) req.session.destroy(finish); else finish();
     } catch (error) {
         console.log('Error durante el logout. Error: ', error.message);
         res.clearCookie("accessToken");

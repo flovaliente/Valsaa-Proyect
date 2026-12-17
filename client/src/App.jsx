@@ -14,8 +14,8 @@ import Checkout from './components/checkout/Checkout';
 import { ShopComponentContext } from './context/ShopContext';
 import { AuthProvider } from './context/AuthContext';
 
-// El carrito tiene su propia barra fija abajo (total y botones), así que no lleva footer, igual que en el sitio original
-const PAGES_WITHOUT_FOOTER = ['/cart'];
+// El carrito y el checkout no llevan footer (en el sitio original el carrito tampoco lo tenía)
+const PAGES_WITHOUT_FOOTER = ['/cart', '/checkout'];
 
 const ConditionalFooter = () => {
   const { pathname } = useLocation();

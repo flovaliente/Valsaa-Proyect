@@ -19,6 +19,7 @@ const emptyShipping = {
 };
 
 const paymentErrorMessage = (error) => {
+    if (error.unavailable) return 'No pudimos conectar con el servidor. Tu pago no se procesó: probá de nuevo en un momento.';
     if (error.status === 402) return 'El pago fue rechazado. Probá con otra tarjeta.';
     if (error.status === 409) return 'Algún producto ya no tiene stock suficiente. Revisá tu carrito.';
     return 'No pudimos procesar el pago. Probá de nuevo.';
