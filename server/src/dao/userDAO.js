@@ -55,9 +55,8 @@ export default class UserDao{
 
     findUserByToken = async (token) =>{
         try {
-            const user = jwt.verify(token, secretKey);
-            console.log('User en userDAO: ', user);
-            const email = user.user;
+            const email = jwt.verify(token, secretKey).user?.email;
+            if (!email) return null;
             return await userModel.findOne({ email }).lean();
         } catch (error) {
             console.error(error.message);
@@ -133,7 +132,6 @@ export default class UserDao{
         try {
             const cartIds = inactiveUsers.map(user => user.cart); 
             console.log('cartIds: ', cartIds);
-            console.log('inactive users: ', inactiveUsers);
             await cartModel.deleteMany({ _id: { $in: cartIds } });//Borro los carritos de los usuarios inactivos
             
             const userIds = inactiveUsers.map(user => user._id);

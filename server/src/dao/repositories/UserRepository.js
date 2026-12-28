@@ -37,7 +37,6 @@ class UserRepository{
     async createUserCart(uid, cid){
         try {
             const result = await this.userDao.findUserByIdAndUpdate(uid, cid);
-            console.log("User desde service: ", result);
             return result;
         } catch (error) {
             console.error(error.message);
@@ -48,7 +47,6 @@ class UserRepository{
         try {
             console.log('Cart: ', user.cart);
             const result = await this.userDao.createUser(user);
-            console.log("Usuario en repository: ", result);
             return result;
         } catch (error) {
             console.error(error.message);

@@ -264,9 +264,7 @@ const recoverPassword = async(req, res) => {
 const recoverToken = async (req, res) => {
   const { token } = req.params;
   try {
-    console.log('Token en recoveryToken: ', token);
     const user = await userService.findUserByToken(token);
-    console.log('User el recoveryToken: ', user);
     if(!user){
       return res.status(404).render('recoverPassword', { error: 'Invalid token' });
     }
@@ -284,13 +282,17 @@ const recoverToken = async (req, res) => {
 const changePassword = async (req, res) => {
   const { token, password } = req.body;
   try {
-    console.log("Token en changePassword: ", token);
-    console.log("Password en changePassword: ", password);
 
     const user = await userService.findUserByToken(token);
+    if(!user){
+      return res.status(401).send({
+        status: 'error',
+        message: 'Invalid or expired token.'
+      });
+    }
 
     if(isValidPassword(user, password)){
-      res.status(409).send({
+      return res.status(409).send({
         status: 'error',
         message: 'New password cannot be the same as the old one.'
       });
@@ -315,7 +317,6 @@ const adminPanel = async (req, res) => {
   try {
     let users = await userService.getUsers();
     users = users.filter(user => user.role === 'User' || user.role === 'Premium');
-    console.log(users);
     res.render('adminPanel', {
       title: 'Admin Panel | Valsaa',
       style: 'admin.css',

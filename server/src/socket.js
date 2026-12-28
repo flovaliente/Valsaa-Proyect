@@ -1,4 +1,5 @@
 import { Server } from 'socket.io';
+import jwt from 'jsonwebtoken';
 
 import userService from './services/userService.js';
 import cartService from './services/cartService.js';
@@ -11,6 +12,16 @@ let io;
 const productRepository = new ProductRepository();
 const cartRepository = new CartRepository();
 const userRepository = new UserRepository();
+
+// Los sockets no pasan por los middlewares de Express: el token se lee de la cookie de la conexión
+const isAdmin = (socketClient) =>{
+    const token = /(?:^|;\s*)accessToken=([^;]+)/.exec(socketClient.handshake.headers.cookie ?? '')?.[1];
+    try {
+        return jwt.verify(token, process.env.SECRET_KEY).user?.role === 'Admin';
+    } catch {
+        return false;
+    }
+};
 
 export const init = (httpServer) =>{
     io = new Server(httpServer);
@@ -38,12 +49,14 @@ export const init = (httpServer) =>{
         
 
         socketClient.on('addProduct', async (newProduct) =>{
+            if (!isAdmin(socketClient)) return socketClient.emit("statusError", "Permission denied.");
             await productRepository.addProduct(newProduct);
             let products = await productRepository.getProducts();
             io.emit('listaProductos', products.docs);
         });
 
         socketClient.on('deleteProductById', async (idDelete) =>{
+            if (!isAdmin(socketClient)) return socketClient.emit("statusError", "Permission denied.");
             await productRepository.deleteProduct(idDelete);
             let products = await productRepository.getProducts();
             io.emit('listaProductos', products.docs);
