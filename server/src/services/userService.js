@@ -19,14 +19,6 @@ const getUsers = async () =>{
 
 const registerUser = async (user) =>{
     try {
-            if((user.email == 'adminCoder@coder.com')  && (user.password == "admin")){
-                user.role = "Admin";
-                const result = await userManager.createUser(user);
-                console.log('Usuario dentro: ', result);
-                //result.role = 'Admin';
-                //result.save();
-                return result;
-            }
             // Creo nuevo cart para el user
             const cart = await cartManager.createCart();
             console.log("User en service: ", user);
