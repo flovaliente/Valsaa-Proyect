@@ -4,11 +4,13 @@ import passport from 'passport';
 import { uploader } from '../utils/multerUtil.js';
 import userController from '../controllers/userController.js';
 //import { passportCall } from '../utils/authUtil.js';
-import { authorization } from '../middlewares/auth.js';
+import { authorization, ownAccount } from '../middlewares/auth.js';
 
 const router = Router();
+// Login obligatorio (token JWT de la cookie)
+const auth = passport.authenticate("jwt", { session: false });
 //Obtengo todos los usuarios
-router.get('/', userController.getUsers);
+router.get('/', auth, authorization(['Admin']), userController.getUsers);
 
 //Registro usuario
 router.post('/register', userController.register);
@@ -38,7 +40,7 @@ router.get('/profile', passport.authenticate("jwt", { session: false }), userCon
 router.put('/premium/:uid', passport.authenticate("jwt", { session: false }), authorization(['Admin']), userController.switchRole);
 
 //Subir documentos
-router.post('/:uid/documents', uploader.fields([
+router.post('/:uid/documents', auth, ownAccount, uploader.fields([
     { name: "profileImage", maxCount: 1 },
     { name: "productImage", maxCount: 1 },
     { name: "idDocument", maxCount: 1 },
@@ -47,9 +49,9 @@ router.post('/:uid/documents', uploader.fields([
   ]),
   userController.uploadDocuments);
 
-router.put('/updateaddress/:uid', passport.authenticate("jwt", { session: false }), userController.updateAddress);
+router.put('/updateaddress/:uid', auth, ownAccount, userController.updateAddress);
 
-router.delete('/', userController.deleteInactiveUsers);
+router.delete('/', auth, authorization(['Admin']), userController.deleteInactiveUsers);
 
 
 export default router;

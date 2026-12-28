@@ -17,22 +17,14 @@ const getUsers = async () =>{
     
 }
 
-const registerUser = async (user) =>{
+const registerUser = async ({ firstName, lastName, email, age, password }) =>{
+    // Solo estos campos: el rol nunca lo decide quien se registra (llega por la API y por sockets)
     try {
-            if((user.email == 'adminCoder@coder.com')  && (user.password == "admin")){
-                user.role = "Admin";
-                const result = await userManager.createUser(user);
-                console.log('Usuario dentro: ', result);
-                //result.role = 'Admin';
-                //result.save();
-                return result;
-            }
             // Creo nuevo cart para el user
             const cart = await cartManager.createCart();
-            console.log("User en service: ", user);
             console.log("Cart en service: ", cart);
             const result = await userManager.registerUser({
-                ...user,
+                firstName, lastName, email, age, password,
                 cart: cart._id
             });
             
@@ -107,8 +99,7 @@ const sendRecoveryEmail = async (email) =>{
         }
 
         //Genero token de 1h
-        const token = generateToken(user.email);
-        console.log('Token: ', token);
+        const token = generateToken({ email: user.email });
         const mail = {
             from: "Valsaa <flovaliente143@gmail.com>",
             to: email,

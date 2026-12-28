@@ -183,8 +183,6 @@ const deleteProdFromCart = async (req, res) =>{
 }
 
 const purchaseCart = async (req, res) =>{
-    const usuario = req.user;
-    console.log("El usuario es", usuario);
     try {
         const purchaser = req.user.user.email;
         console.log('Email: ', purchaser);
@@ -204,7 +202,6 @@ const purchaseCart = async (req, res) =>{
             });
         }
 
-        console.log("Usuario despues: ", user);
 
         const cart = await cartService.getCartById(cid);
 

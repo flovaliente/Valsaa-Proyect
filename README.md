@@ -21,7 +21,8 @@ valsaa/
 cd server
 cp .env.example .env   # completar los valores
 npm install
-npm run seed   # carga el catálogo inicial (solo la primera vez)
+npm run seed          # carga el catálogo inicial (solo la primera vez)
+npm run create-admin  # crea la cuenta Admin con ADMIN_EMAIL y ADMIN_PASSWORD del .env
 npm run dev
 ```
 
