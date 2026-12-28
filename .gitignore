@@ -21,4 +21,5 @@ server/public/img/documents/*
 .DS_Store
 
 # Configuración local de herramientas
-.claude/
+.claude/*
+!.claude/skills/
